@@ -1,15 +1,85 @@
-import React from 'react'
+import React, { use } from 'react'
 import { useState } from 'react';
+import { useAppContext } from '../Context/AppContext';
+import toast from 'react-hot-toast';
+
 const Login = () => {
    const [state, setState] = useState("login");
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const {axios,setToken}=useAppContext();
+
+
+    // const handleSubmit = async (e) => {
+    //   e.preventDefault();
+    //   const url=state==="login"?"/api/user/login":"/api/user/register";
+    //   try {
+    //         const {data}=await axios.post(url,{name,email,password});
+    //         if(data.success){
+    //             setToken(data.token);
+    //             localStorage.setItem("token",data.token);;
+    //         }
+    //         else{
+    //             toast.error(data.message);
+    //         }
+    //   } catch (error) {
+    //     toast.error(error.message);
+    //   }
+    // }
+
+    // In Login.jsx
+
     const handleSubmit = async (e) => {
       e.preventDefault();
+      
+      try {
+          if (state === "login") {
+              // --- LOGIN LOGIC ---
+              const { data } = await axios.post("/api/user/login", { email, password });
+
+              if (data.success) {
+                  // On successful login, save the token and log in
+                  setToken(data.token);
+                  localStorage.setItem("token", data.token);
+                  toast.success("Login successful!");
+              } else {
+                  // This handles "Invalid email or password"
+                  toast.error(data.message);
+              }
+
+          } else {
+              // --- REGISTER LOGIC ---
+              const { data } = await axios.post("/api/user/register", { name, email, password });
+
+              if (data.success) {
+                  // On successful register, DO NOT save the token
+                  toast.success("Registration successful! Please log in.");
+                  
+                  // This is the fix:
+                  // 1. Switch the form to login mode
+                  setState("login"); 
+                  // 2. Clear the name field
+                  setName("");
+                  setPassword("");
+                  setEmail("");
+              } else {
+                  // This handles "User already exists"
+                  toast.error(data.message);
+              }
+          }
+
+      } catch (error) {
+          // This "catch" block handles server errors (like 400, 500)
+          if (error.response && error.response.data && error.response.data.message) {
+              toast.error(error.response.data.message);
+          } else {
+              toast.error(error.message);
+          }
+      }
     }
   return (
-      <form onChange={handleSubmit} className="flex flex-col gap-4 m-auto items-start p-8 py-12 w-80 sm:w-[352px] text-gray-500 rounded-lg shadow-xl border border-gray-200 bg-white">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 m-auto items-start p-8 py-12 w-80 sm:w-[352px] text-gray-500 rounded-lg shadow-xl border border-gray-200 bg-white">
             <p className="text-2xl font-medium m-auto">
                 <span className="text-purple-700">User</span> {state === "login" ? "Login" : "Sign Up"}
             </p>

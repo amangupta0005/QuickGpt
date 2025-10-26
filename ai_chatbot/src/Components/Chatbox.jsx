@@ -2,51 +2,90 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useAppContext } from '../Context/AppContext';
 import { assets } from '../assets/assets';
 import Message from './Message'; // Ensure this path is correct
-
+import toast from 'react-hot-toast';
 const Chatbox = () => {
     const containerRef = useRef(null);
-    const { selectedChat, theme } = useAppContext();
+    const { selectedChat, theme, user, axios, token, setUser } = useAppContext();
     const [message, setMessage] = useState([]);
     const [loading, setLoading] = useState(false);
     const [prompt, setPrompt] = useState("");
     const [mode, setMode] = useState("text");
     const [isPublished, setIsPublished] = useState(false);
 
-    // This function now handles sending a new message
+    // // This function now handles sending a new message
+    // const onSubmit = async (e) => {
+    //     e.preventDefault();
+    //     if (!prompt) return; // Don't submit if the prompt is empty
+
+    //     const userMessage = {
+    //         role: 'user',
+    //         content: prompt,
+    //         timestamp: new Date()
+    //     };
+
+    //     // Add user's message to the state and clear the input
+    //     setMessage(prevMessages => [...prevMessages, userMessage]);
+    //     setPrompt("");
+    //     setLoading(true);
+
+    //     // --- Simulate a response from the AI ---
+    //     setTimeout(() => {
+    //         const aiResponse = {
+    //             role: 'model',
+    //             content: `This is a simulated response to your prompt: "${prompt}"`,
+    //             timestamp: new Date()
+    //         };
+    //         setMessage(prevMessages => [...prevMessages, aiResponse]);
+    //         setLoading(false);
+    //     }, 1500); // 1.5-second delay
+    // };
     const onSubmit = async (e) => {
-        e.preventDefault();
-        if (!prompt) return; // Don't submit if the prompt is empty
-
-        const userMessage = {
-            role: 'user',
-            content: prompt,
-            timestamp: new Date()
-        };
-
-        // Add user's message to the state and clear the input
-        setMessage(prevMessages => [...prevMessages, userMessage]);
-        setPrompt("");
-        setLoading(true);
-
-        // --- Simulate a response from the AI ---
-        setTimeout(() => {
-            const aiResponse = {
-                role: 'model',
-                content: `This is a simulated response to your prompt: "${prompt}"`,
-                timestamp: new Date()
-            };
-            setMessage(prevMessages => [...prevMessages, aiResponse]);
+        try {
+            e.preventDefault();
+            if (!user) {
+                return toast("Login to send a message");
+            }
+            setLoading(true);
+            const promptCopy = prompt;
+            setPrompt("");
+            setMessage(prev => [...prev, { role: 'user', content: prompt, timeStamp: new Date(), isImage: false }]);
+            const { data } = await axios.post(`/api/message/${mode}`, { chatId: selectedChat._id, prompt, isPublished }, { headers: { Authorization: token } });
+            if (data.success) {
+                setMessage(prev => [...prev, data.reply]);
+                if (mode === 'image') {
+                    setUser((prev) => ({
+                        ...prev, credits: prev.credits - 2,
+                    }));
+                }
+                else {
+                    setUser((prev) => ({
+                        ...prev, credits: prev.credits - 1,
+                    }));
+                }
+            }
+            else {
+                toast.error(data.message);
+                setPrompt(promptCopy);
+            }
+        } catch (error) {
+            toast.error(error.message);
+        }
+        finally {
+            setPrompt("");
             setLoading(false);
-        }, 1500); // 1.5-second delay
-    };
+        }
+    }
 
     // This effect safely updates messages when a new chat is selected
     useEffect(() => {
-       console.log("3. CHATBOX: Detected a new selectedChat:", selectedChat);
+        //    console.log("3. CHATBOX: Detected a new selectedChat:", selectedChat);
+        //     if (selectedChat) {
+        //         setMessage(selectedChat.messages || []);
+        //     } else {
+        //         setMessage([]); // Clear messages if no chat is selected
+        //     }
         if (selectedChat) {
-            setMessage(selectedChat.messages || []);
-        } else {
-            setMessage([]); // Clear messages if no chat is selected
+            setMessage(selectedChat.messages);
         }
     }, [selectedChat]);
 
@@ -71,8 +110,10 @@ const Chatbox = () => {
                 )}
 
                 {/* Render all messages */}
-                {message.map((msg, index) => (<Message key={index} message={msg} />))}
-                
+                {message.filter(Boolean).map((msg) => (
+                    <Message key={msg._id || msg.timeStamp} message={msg} />
+                ))}
+
                 {/* Loading indicator */}
                 {loading && (
                     <div className='loader flex items-center gap-1.5 p-4'>
@@ -99,13 +140,13 @@ const Chatbox = () => {
                     <option className='dark:bg-purple-900' value="text">Text</option>
                     <option className='dark:bg-purple-900' value="image">Image</option>
                 </select>
-                <input 
-                    onChange={(e) => setPrompt(e.target.value)} 
-                    value={prompt} 
-                    type="text" 
-                    placeholder='Type Your Prompt here...' 
-                    className='flex-1 w-full text-sm outline-none bg-transparent' 
-                    required 
+                <input
+                    onChange={(e) => setPrompt(e.target.value)}
+                    value={prompt}
+                    type="text"
+                    placeholder='Type Your Prompt here...'
+                    className='flex-1 w-full text-sm outline-none bg-transparent'
+                    required
                 />
                 <button type="submit" disabled={loading || !prompt}>
                     <img src={loading ? assets.stop_icon : assets.send_icon} alt="Send" className='w-8 cursor-pointer' />

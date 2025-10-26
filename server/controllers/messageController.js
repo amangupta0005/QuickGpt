@@ -55,6 +55,7 @@ export const imageMessageController=async(req,res)=>
             const encodedPrompt=encodeURIComponent(prompt)
             // construct image kit ai generation uri
             const generatedImageUrl= `${process.env.IMAGEKIT_URL_ENDPOINT}/ik-genimg-prompt-${encodedPrompt}/quickgpt/${Date.now()}.png?tr=w-800,h-800`
+            console.log("ImageKit URL:", generatedImageUrl);
             //trigger generation by fetching from imagekit
             const aiImageResponse=await axios.get(generatedImageUrl,{responseType:"arraybuffer"});
             //convert to base 64

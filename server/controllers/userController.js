@@ -23,11 +23,11 @@ export const registerUser = async (req, res) => {
             password
         })
         const token = generateToken(user._id)
-        res.json({ succes: true, token })
+        res.json({ success: true, token })
     }
     catch (error) {
 
-        res.json({ success: true, message: error.message })
+        res.json({ success: false, message: error.message })
     }
 }
 
@@ -69,7 +69,7 @@ export const getUser=async(req,res)=>{
 export const getPublishedImages=async(req,res)=>{
     try{
         const publishedImagesMessages=await Chat.aggregate([
-            {$unwind:$messages},
+            {$unwind:"$messages"},
             {$match:{"messages.isPublished":true,"messages.isImage":true}},
             {$project:{_id:0,imageUrl:"$messages.content",userName:"$userName"}},
         ])

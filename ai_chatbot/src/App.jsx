@@ -1,5 +1,5 @@
 import React from 'react'
-import Sidebar from './Components/sidebar'  
+import Sidebar from './Components/Sidebar'  
 import { Route, Routes, useLocation } from 'react-router-dom'
 import Chatbox from './Components/Chatbox'
 import Credits from './Pages/Credits'
@@ -9,14 +9,16 @@ import { useState } from 'react'
 import Loading from './Pages/Loading'
 import './assets/prism.css'
 import { useAppContext } from './Context/AppContext'
-import Login from './Pages/login'
+import Login from './Pages/Login'
+import {Toaster} from 'react-hot-toast'
 const App = () => {
-  const{user}=useAppContext();
+  const{user,loadingUser}=useAppContext();
    const[isMenuOpen,setIsMenuOpen]=useState(false);
    const{pathname}=useLocation();
-   if (pathname==='/loading') return <Loading />
+   if (pathname==='/loading'|| loadingUser) return <Loading />
   return (
     <>
+    <Toaster />
     {
       !isMenuOpen && <img src={assets.menu_icon} className="absolute top-3 left-3 w-8 cursor-pointer md:hidden not-dark:invert " onClick={()=>setIsMenuOpen(true)
       } alt="" />
