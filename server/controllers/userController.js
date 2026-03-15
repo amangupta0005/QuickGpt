@@ -49,7 +49,7 @@ export const loginUser=async(req,res)=>
         return res.json({success:false,message:"Invalid email or password"})
     }
     catch (error) {
-        res.json({ success: true, message: error.message })
+        res.json({ success: false, message: error.message })
     }
 }
 //api to get user details
