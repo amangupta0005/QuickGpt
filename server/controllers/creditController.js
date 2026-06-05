@@ -44,17 +44,11 @@ export const purchasePlan=async(req,res,next)=>
     try{
         const {planId}=req.body
         
-        // Find or fallback to a dummy user if not authorized
-        let user;
-        if (req.user) {
-            user = req.user;
-        } else {
-            user = await User.findOne();
-            if (!user) {
-                return res.json({ success: false, message: "No users found in database to apply purchase." });
-            }
+        // Enforce authentication
+        if (!req.user) {
+            return res.status(401).json({ success: false, message: "Unauthorized. Please log in first." });
         }
-        const userId = user._id;
+        const userId = req.user._id;
 
         const plan=plans.find(plan=>plan._id===planId)
         if(!plan)
@@ -62,12 +56,10 @@ export const purchasePlan=async(req,res,next)=>
 
         const {origin}=req.headers;
 
-        // Check if we should run in dummy mode (Stripe key missing or using placeholders)
-        const useDummy = !process.env.STRIPE_SECRET_KEY || 
-                          process.env.STRIPE_SECRET_KEY.startsWith("your_") || 
-                          process.env.STRIPE_SECRET_KEY === "";
+        // Controlled by environment variable MOCK_PAYMENTS=true
+        const useMock = process.env.MOCK_PAYMENTS === "true";
 
-        if (useDummy) {
+        if (useMock) {
             // Create a completed transaction directly
             const transaction = await Transaction.create({
                 userId,
@@ -77,7 +69,7 @@ export const purchasePlan=async(req,res,next)=>
                 isPaid: true
             });
             
-            // Credit the user immediately
+            // Credit the authenticated user immediately
             await User.findByIdAndUpdate(userId, { $inc: { credits: plan.credits } });
             
             const redirectUrl = origin || "http://localhost:5173";
@@ -93,25 +85,25 @@ export const purchasePlan=async(req,res,next)=>
             isPaid:false
         })
         const session = await stripe.checkout.sessions.create({
-  line_items: [
-    {
-      price_data: {
-        currency: 'usd',
-        unit_amount: plan.price * 100,
-        product_data: {
-          name: plan.name ,     
-      }
-    },
-    quantity: 1,
-}
-  ],
-  mode: 'payment',
-  success_url: `${origin}/loading`,
-  cancel_url: `${origin}`,
-  metadata:{transactionId:transaction._id.toString(),appId:"quickgpt"},
-  expires_at: Math.floor(Date.now() / 1000) + 30 * 60, // 30 minutes from now
-});
-res.json({success:true,url:session.url})
+            line_items: [
+                {
+                    price_data: {
+                        currency: 'usd',
+                        unit_amount: plan.price * 100,
+                        product_data: {
+                            name: plan.name,
+                        }
+                    },
+                    quantity: 1,
+                }
+            ],
+            mode: 'payment',
+            success_url: `${origin}/loading`,
+            cancel_url: `${origin}`,
+            metadata:{transactionId:transaction._id.toString(),appId:"quickgpt"},
+            expires_at: Math.floor(Date.now() / 1000) + 30 * 60, // 30 minutes from now
+        });
+        res.json({success:true,url:session.url})
     }
     catch(error)
     {

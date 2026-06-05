@@ -38,7 +38,7 @@ const deleteChat=async(e,chatId)=>{
       {/* {logo} */}
       <img src={theme == "dark" ? assets.logo_full : assets.logo_full_dark} className="w-full max-w-48" />
       {/* {New chat} */}
-      <button onClick={createNewChat} className='flex items-center justify-center w-full py-2 mt-10 text-white bg-gradient-to-r from-[#A456F7] to -[#3D81F6] text-sm rounded-md cursor-pointer '>
+      <button onClick={createNewChat} className='flex items-center justify-center w-full py-2 mt-10 text-white bg-gradient-to-r from-[#A456F7] to-[#3D81F6] text-sm rounded-md cursor-pointer '>
         <span className='mr-2 text-xl'>+</span>New Chat
       </button>
       {/* {search conversation} */}
@@ -122,9 +122,9 @@ const deleteChat=async(e,chatId)=>{
             className='sr-only peer'
             checked={theme === 'dark'}
           />
-          <div className='w-9 h-5 bg-gray-400 rounded-full peer-checked::bg-purple-600 transition-all'>
+          <div className='w-9 h-5 bg-gray-400 rounded-full peer-checked:bg-purple-600 transition-all'>
           </div>
-          <span className='absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform peer-checked: translate-x-4'>
+          <span className='absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform peer-checked:translate-x-4'>
           </span>
         </label>
       </div>

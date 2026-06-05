@@ -283,6 +283,7 @@ IMAGEKIT_PRIVATE_KEY=your_imagekit_private_key
 IMAGEKIT_URL_ENDPOINT=your_imagekit_url_endpoint
 STRIPE_SECRET_KEY=your_stripe_secret_key
 STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
+MOCK_PAYMENTS=true
 ```
 
 | Variable | Purpose |
@@ -296,6 +297,7 @@ STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
 | `IMAGEKIT_URL_ENDPOINT` | ImageKit URL endpoint |
 | `STRIPE_SECRET_KEY` | Stripe server secret key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
+| `MOCK_PAYMENTS` | Set to `true` to enable authenticated development payment mocking, bypassing Stripe APIs |
 
 ## Local Setup
 

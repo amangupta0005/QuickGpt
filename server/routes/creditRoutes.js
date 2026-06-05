@@ -6,5 +6,5 @@ import { creditPurchaseLimiter } from '../middlewares/rateLimiters.js'
 import { purchasePlanSchema } from '../validations/apiValidation.js'
 const creditRouter=express.Router()
 creditRouter.get('/plan',getPlans)
-creditRouter.post('/purchase',creditPurchaseLimiter,validate(purchasePlanSchema),purchasePlan)
+creditRouter.post('/purchase',protect,creditPurchaseLimiter,validate(purchasePlanSchema),purchasePlan)
 export default creditRouter
