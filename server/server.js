@@ -7,6 +7,7 @@ import chatRouter from './routes/chatRoutes.js'
 import messageRouter from './routes/messageRoutes.js'
 import creditRouter from './routes/creditRoutes.js'
 import {stripeWebhooks} from './controllers/webhooks.js'
+import { errorHandler, notFound } from './middlewares/errorHandler.js'
 const app=express()
 await connectDB()
 //stripe webhooks
@@ -23,6 +24,8 @@ app.use('/api/user',userRouter)
 app.use('/api/chat',chatRouter)
 app.use('/api/message',messageRouter)
 app.use('/api/credit',creditRouter)
+app.use(notFound)
+app.use(errorHandler)
 const PORT=process.env.PORT || 3000
 app.listen(PORT,()=>
 {

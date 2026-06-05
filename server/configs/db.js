@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { logError } from "../utils/logger.js";
 const connectDB=async()=>
 {
     try
@@ -8,7 +9,7 @@ const connectDB=async()=>
     }
     catch(error)
     {
-        console.log(error.message)
+        logError("database", error)
     }
 }   
 export default connectDB

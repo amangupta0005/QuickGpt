@@ -3,8 +3,10 @@ import Chat from "../models/Chat.js"
 import User from "../models/User.js"
 import imagekit from "../configs/imageKit.js"
 import openai from '../configs/openai.js'
+import { logError } from "../utils/logger.js"
+
 //text based ai chat controller
-export const textMessageController=async(req,res)=>
+export const textMessageController=async(req,res,next)=>
 {
     try{
         const userId=req.user._id
@@ -14,7 +16,7 @@ export const textMessageController=async(req,res)=>
         const chat=await Chat.findOne({_id:chatId,userId})
         chat.messages.push({role:"user",content:prompt,timeStamp:Date.now(),isImage:false})
         const {choices} = await openai.chat.completions.create({
-    model: "gemini-2.0-flash",
+    model: "gemini-2.5-flash",
     messages: [
         {
             role: "user",
@@ -30,12 +32,13 @@ export const textMessageController=async(req,res)=>
     }
     catch(error)
     {
-        res.json({success:false,message:error.message})
+        logError("ai", error, { controller: "textMessageController" })
+        next(error)
     }   
 }
 
 //image generation message controller
-export const imageMessageController=async(req,res)=>
+export const imageMessageController=async(req,res,next)=>
 {
     try{
         const userId= req.user._id
@@ -56,8 +59,25 @@ export const imageMessageController=async(req,res)=>
             // construct image kit ai generation uri
             const generatedImageUrl= `${process.env.IMAGEKIT_URL_ENDPOINT}/ik-genimg-prompt-${encodedPrompt}/quickgpt/${Date.now()}.png?tr=w-800,h-800`
             console.log("ImageKit URL:", generatedImageUrl);
-            //trigger generation by fetching from imagekit
-            const aiImageResponse=await axios.get(generatedImageUrl,{responseType:"arraybuffer"});
+            
+            //trigger generation by fetching from imagekit with polling to wait for preparation
+            let aiImageResponse;
+            let retries = 6;
+            while (retries > 0) {
+                aiImageResponse = await axios.get(generatedImageUrl, { responseType: "arraybuffer" });
+                const textContent = Buffer.from(aiImageResponse.data).toString('utf-8');
+                if (textContent.includes("The asset is currently being prepared")) {
+                    console.log(`Image is being prepared by ImageKit, retrying... (${retries} attempts left)`);
+                    await new Promise(resolve => setTimeout(resolve, 2500)); // wait 2.5 seconds
+                    retries--;
+                } else {
+                    break;
+                }
+            }
+            if (retries === 0) {
+                throw new Error("Image generation timed out. This usually happens if ImageKit is currently slow, or if your monthly free tier AI generation limit has been reached. Please check your ImageKit dashboard.");
+            }
+
             //convert to base 64
             const base64Image= `data:image/png;base64,${Buffer.from(aiImageResponse.data).toString('base64')}`;
             //upload to image kit media library 
@@ -77,12 +97,12 @@ export const imageMessageController=async(req,res)=>
             res.json({success:true,reply})
             chat.messages.push(reply)
             await chat.save()
-             await User.updateOne({_id:userId},{$inc:{credits:-2}})
+            await User.updateOne({_id:userId},{$inc:{credits:-2}})
             }
     catch(error)
     {
-         console.error("Error in imageMessageController:", error); // Log the full error
-        res.json({ success: false, message: error.message });
+        logError("ai", error, { controller: "imageMessageController" })
+        next(error)
     }
     
 }

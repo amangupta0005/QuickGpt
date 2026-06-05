@@ -1,0 +1,18 @@
+services:
+  backend:
+    build:
+      context: ./server
+    env_file:
+      - ./server/.env
+    ports:
+      - "3000:3000"
+
+  frontend:
+    build:
+      context: ./ai_chatbot
+      args:
+        VITE_SERVER_URL: ${VITE_SERVER_URL:-http://localhost:3000}
+    ports:
+      - "4173:4173"
+    depends_on:
+      - backend

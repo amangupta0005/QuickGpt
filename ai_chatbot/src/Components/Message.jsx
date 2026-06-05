@@ -5,15 +5,15 @@ import Markdown from 'react-markdown'
 import Prism from 'prismjs'
 
 const Message = ({message}) => {
-  // Guard: avoid reading properties of undefined
-  if (!message) return null;
-
   useEffect(() => {
     // only highlight when there is content (and avoid reading message.content directly in deps)
     if (message && message.content) {
       Prism.highlightAll();
     }
   }, [message]) // depend on message object, not message.content
+
+  // Guard: avoid reading properties of undefined
+  if (!message) return null;
 
   return (
     <div>

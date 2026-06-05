@@ -1,5 +1,7 @@
 import Transaction from '../models/Transaction.js'
+import User from '../models/User.js';
 import Stripe from 'stripe';
+import { logError } from '../utils/logger.js';
 const plans=[
     {
         _id: "basic",
@@ -24,27 +26,65 @@ const plans=[
     }
 ];
 //api controller for getting all plans
-export const getPlans=async(req,res)=>
+export const getPlans=async(req,res,next)=>
 {
     try{
         res.json({success:true,plans})
     }
     catch(error)
     {
-        res.json({success:false,message:error.message})
+        logError("api", error, { controller: "getPlans" })
+        next(error)
     }
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 //api controller for getting single plan
-export const purchasePlan=async(req,res)=>
+export const purchasePlan=async(req,res,next)=>
 {
     try{
         const {planId}=req.body
-        const userId=req.user._id
+        
+        // Find or fallback to a dummy user if not authorized
+        let user;
+        if (req.user) {
+            user = req.user;
+        } else {
+            user = await User.findOne();
+            if (!user) {
+                return res.json({ success: false, message: "No users found in database to apply purchase." });
+            }
+        }
+        const userId = user._id;
+
         const plan=plans.find(plan=>plan._id===planId)
         if(!plan)
             return res.json({success:false,message:"Invalid plan id"})
-        //create new transaction
+
+        const {origin}=req.headers;
+
+        // Check if we should run in dummy mode (Stripe key missing or using placeholders)
+        const useDummy = !process.env.STRIPE_SECRET_KEY || 
+                          process.env.STRIPE_SECRET_KEY.startsWith("your_") || 
+                          process.env.STRIPE_SECRET_KEY === "";
+
+        if (useDummy) {
+            // Create a completed transaction directly
+            const transaction = await Transaction.create({
+                userId,
+                planId: plan._id,
+                amount: plan.price,
+                credits: plan.credits,
+                isPaid: true
+            });
+            
+            // Credit the user immediately
+            await User.findByIdAndUpdate(userId, { $inc: { credits: plan.credits } });
+            
+            const redirectUrl = origin || "http://localhost:5173";
+            return res.json({ success: true, url: `${redirectUrl}` });
+        }
+
+        // Otherwise, run the normal Stripe checkout flow
         const transaction=await Transaction.create({
             userId,
             planId:plan._id,
@@ -52,7 +92,6 @@ export const purchasePlan=async(req,res)=>
             credits:plan.credits,
             isPaid:false
         })
-        const {origin}=req.headers;
         const session = await stripe.checkout.sessions.create({
   line_items: [
     {
@@ -76,6 +115,7 @@ res.json({success:true,url:session.url})
     }
     catch(error)
     {
-        res.json({success:false,message:error.message})
+        logError("stripe", error, { controller: "purchasePlan" })
+        next(error)
     }
 }

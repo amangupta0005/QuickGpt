@@ -37,7 +37,13 @@ export const AppContextProvider = ({ children }) => {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.message);
+      if (error.response && error.response.status === 401) {
+        localStorage.removeItem("token");
+        setToken(null);
+        setUser(null);
+      } else {
+        toast.error(error.message);
+      }
     } finally {
       setLoadingUser(false);
     }
@@ -56,7 +62,7 @@ export const AppContextProvider = ({ children }) => {
 
       await fetchUsersChats();
     } catch (error) {
-      toast.error("Error creating new chat");
+      toast.error(error.message || "Error creating new chat");
     }
   };
 
@@ -134,4 +140,5 @@ export const AppContextProvider = ({ children }) => {
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAppContext = () => useContext(AppContext);

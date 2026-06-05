@@ -1,6 +1,7 @@
 //api controller for chat
 import Chat from "../models/Chat.js"
-export const createChat=async(req,res)=>
+import { logError } from "../utils/logger.js"
+export const createChat=async(req,res,next)=>
 {
     try{
         const userId=req.user._id
@@ -13,12 +14,13 @@ export const createChat=async(req,res)=>
     }
     catch(error)
     {
-        res.json({success:false,message:error.message})
+        logError("database", error, { controller: "createChat" })
+        next(error)
     }
 }
 
 //api controller to get all chats of user 
-export const getChats=async(req,res)=>
+export const getChats=async(req,res,next)=>
 {
     try{
         const userId=req.user._id
@@ -27,12 +29,13 @@ export const getChats=async(req,res)=>
     }
     catch(error)
     {
-        res.json({success:false,message:error.message})
+        logError("database", error, { controller: "getChats" })
+        next(error)
     }
 }
 
 //api controller to delete chat
-export const deleteChat=async(req,res)=>
+export const deleteChat=async(req,res,next)=>
 {
     try{
         const userId=req.user._id
@@ -42,6 +45,7 @@ export const deleteChat=async(req,res)=>
     }   
     catch(error)
     {
-        res.json({success:false,message:error.message})
+        logError("database", error, { controller: "deleteChat" })
+        next(error)
     }
 }

@@ -5,7 +5,7 @@ import Message from './Message'; // Ensure this path is correct
 import toast from 'react-hot-toast';
 const Chatbox = () => {
     const containerRef = useRef(null);
-    const { selectedChat, theme, user, axios, token, setUser } = useAppContext();
+    const { selectedChat, theme, user, axios, setUser } = useAppContext();
     const [message, setMessage] = useState([]);
     const [loading, setLoading] = useState(false);
     const [prompt, setPrompt] = useState("");
@@ -49,7 +49,7 @@ const Chatbox = () => {
             const promptCopy = prompt;
             setPrompt("");
             setMessage(prev => [...prev, { role: 'user', content: prompt, timeStamp: new Date(), isImage: false }]);
-            const { data } = await axios.post(`/api/message/${mode}`, { chatId: selectedChat._id, prompt, isPublished }, { headers: { Authorization: token } });
+            const { data } = await axios.post(`/api/message/${mode}`, { chatId: selectedChat._id, prompt, isPublished });
             if (data.success) {
                 setMessage(prev => [...prev, data.reply]);
                 if (mode === 'image') {
@@ -64,10 +64,12 @@ const Chatbox = () => {
                 }
             }
             else {
+                console.log("❌ BACKEND RESPONSE:", data);   // 👈 ADD THIS LINE
                 toast.error(data.message);
                 setPrompt(promptCopy);
             }
         } catch (error) {
+            console.log("❌ AXIOS ERROR:", error.response?.data || error.message); // 👈 ADD
             toast.error(error.message);
         }
         finally {

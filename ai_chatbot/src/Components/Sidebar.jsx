@@ -3,10 +3,9 @@ import { useAppContext } from '../Context/AppContext'
 import { assets } from '../assets/assets';
 import { useState } from 'react';
 import moment from 'moment';
-import { useNavigate } from 'react-router-dom'; // changed import
 import toast from 'react-hot-toast';
 const Sidebar = ({isMenuOpen,setIsMenuOpen}) => {
-  const { chats, setSelectedChat, theme, setTheme, user,navigate,createNewChat,axios,setChats,fetchUsersChats,setToken,token } = useAppContext();
+  const { chats, setSelectedChat, theme, setTheme, user,navigate,createNewChat,axios,setChats,fetchUsersChats,setToken } = useAppContext();
   const [search, setSearch] = useState("");
   // const navigate = useNavigate(); // add navigate hook
   const logout=()=>{
@@ -19,7 +18,7 @@ const deleteChat=async(e,chatId)=>{
     e.stopPropagation()
     const confirm=window.confirm("Are you sure you want to delete this chat?");
     if(!confirm)return;
-    const {data}=await axios.post('/api/chat/delete',{chatId},{headers:{Authorization:token}});
+    const {data}=await axios.post('/api/chat/delete',{chatId});
     if(data.success){
       setChats((prev)=>prev.filter(chat=>chat._id!==chatId));
       await fetchUsersChats();

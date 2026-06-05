@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { dummyPlans } from '../assets/assets'; // dummyChats was unused
 import Loading from './Loading';
 import { useAppContext } from '../Context/AppContext';
 import toast from 'react-hot-toast';
 const Credits = () => {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { token, axios } = useAppContext();
+  const { axios } = useAppContext();
   const fetchPlans = async () => {
     // In a real app, you would fetch from an API here
     try {
-      const { data } = await axios.get('/api/credit/plan', { headers: { Authorization: token } })
+      const { data } = await axios.get('/api/credit/plan')
       if (data.success) {
         setPlans(data.plans);
       }
@@ -24,7 +23,7 @@ const Credits = () => {
   };
   const purchasePlan = async (planId) => {
     try {
-      const { data } = await axios.post('/api/credit/purchase', { planId }, { headers: { Authorization: token } })
+      const { data } = await axios.post('/api/credit/purchase', { planId })
       if (data.success) {
         window.location.href = data.url;
       }

@@ -3,13 +3,14 @@ import User from '../models/User.js'
 import jwt from 'jsonwebtoken'
 import bcrypt from 'bcryptjs'
 import Chat from '../models/Chat.js'
+import { logError } from '../utils/logger.js'
 //genrate jwt token
 const generateToken = (id) => {
     return jwt.sign({ id }, process.env.JWT_SECRET, {
         expiresIn: '30d',
     })
 }
-export const registerUser = async (req, res) => {
+export const registerUser = async (req, res, next) => {
     const { name, email, password } = req.body
     try {
         //check if user already exists
@@ -26,13 +27,13 @@ export const registerUser = async (req, res) => {
         res.json({ success: true, token })
     }
     catch (error) {
-
-        res.json({ success: false, message: error.message })
+        logError("database", error, { controller: "registerUser" })
+        next(error)
     }
 }
 
 //api to login user
-export const loginUser=async(req,res)=>
+export const loginUser=async(req,res,next)=>
 {
     const{email,password}=req.body
     try
@@ -49,11 +50,12 @@ export const loginUser=async(req,res)=>
         return res.json({success:false,message:"Invalid email or password"})
     }
     catch (error) {
-        res.json({ success: false, message: error.message })
+        logError("authentication", error, { controller: "loginUser" })
+        next(error)
     }
 }
 //api to get user details
-export const getUser=async(req,res)=>{
+export const getUser=async(req,res,next)=>{
     try{
 
         const user=req.user
@@ -61,12 +63,13 @@ export const getUser=async(req,res)=>{
     }
     catch(error)
     {
-        res.json({ success: false, message: error.message })
+        logError("database", error, { controller: "getUser" })
+        next(error)
     }
 
 }
 // api to get published images
-export const getPublishedImages=async(req,res)=>{
+export const getPublishedImages=async(req,res,next)=>{
     try{
         const publishedImagesMessages=await Chat.aggregate([
             {$unwind:"$messages"},
@@ -77,6 +80,7 @@ export const getPublishedImages=async(req,res)=>{
     }
     catch(error)
     {
-        res.json({ success: false, message: error.message })
+        logError("database", error, { controller: "getPublishedImages" })
+        next(error)
     }
 }

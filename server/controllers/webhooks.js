@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import Transaction from "../models/Transaction.js";
 import User from "../models/User.js";
+import { logError } from "../utils/logger.js";
 export const stripeWebhooks=async(request,response)=>
 {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -11,7 +12,9 @@ export const stripeWebhooks=async(request,response)=>
 
     }
     catch (error) {
+        logError("stripe", error, { controller: "stripeWebhooks", phase: "signature_verification" });
         response.status(400).send(`Webhook Error: ${error.message}`);
+        return;
     }
     try{
       switch (event.type) {
@@ -44,7 +47,7 @@ export const stripeWebhooks=async(request,response)=>
     }
     catch(error)
     {
-        console.log("webhook processing error",error.message);
+        logError("stripe", error, { controller: "stripeWebhooks", phase: "processing" });
         return response.status(500).send(`intenal server Error`);
     }
 }
