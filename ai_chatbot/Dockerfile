@@ -1,4 +1,5 @@
-FROM node:22-alpine
+# Stage 1: Build the React application
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
@@ -8,10 +9,19 @@ RUN npm ci
 COPY . .
 
 ARG VITE_SERVER_URL=http://localhost:3000
+ARG VITE_GOOGLE_CLIENT_ID
 ENV VITE_SERVER_URL=$VITE_SERVER_URL
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 
 RUN npm run build
 
-EXPOSE 4173
+# Stage 2: Serve with ultra-lightweight Nginx (~12MB RAM)
+FROM nginx:alpine
 
-CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "4173"]
+COPY --from=builder /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
+

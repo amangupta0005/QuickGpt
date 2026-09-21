@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs'
 import Chat from '../models/Chat.js'
 import { logError } from '../utils/logger.js'
 import { OAuth2Client } from 'google-auth-library'
+import { getCache, setCache, delCache } from '../configs/redis.js'
 
 
 //genrate jwt token
@@ -64,8 +65,14 @@ export const loginUser=async(req,res,next)=>
 //api to get user details
 export const getUser=async(req,res,next)=>{
     try{
+        const userId = req.user._id.toString()
+        const cachedUser = await getCache(`user:${userId}`)
+        if(cachedUser){
+            return res.json({success:true,user:cachedUser})
+        }
 
         const user=req.user
+        await setCache(`user:${userId}`, user, 300) // cache for 5 mins
         return res.json({success:true,user})
     }
     catch(error)
@@ -73,17 +80,24 @@ export const getUser=async(req,res,next)=>{
         logError("database", error, { controller: "getUser" })
         next(error)
     }
-
 }
 // api to get published images
 export const getPublishedImages=async(req,res,next)=>{
     try{
+        const cacheKey = "community:published-images"
+        const cachedImages = await getCache(cacheKey)
+        if(cachedImages){
+            return res.json({success:true,images:cachedImages})
+        }
+
         const publishedImagesMessages=await Chat.aggregate([
             {$unwind:"$messages"},
             {$match:{"messages.isPublished":true,"messages.isImage":true}},
             {$project:{_id:0,imageUrl:"$messages.content",userName:"$userName"}},
         ])
-        res.json({success:true,images:publishedImagesMessages.reverse()})
+        const images = publishedImagesMessages.reverse()
+        await setCache(cacheKey, images, 300) // cache for 5 mins
+        res.json({success:true,images})
     }
     catch(error)
     {
@@ -144,3 +158,28 @@ export const googleAuth=async(req,res,next)=>{
         next(error)
     }
 }
+
+// api to logout user and blacklist JWT in Redis
+export const logoutUser = async (req, res, next) => {
+    try {
+        let token = req.headers.authorization
+        if (token && token.startsWith("Bearer ")) {
+            token = token.split(" ")[1]
+        }
+
+        if (token) {
+            // Blacklist token in Redis for 30 days (matching JWT expiration)
+            await setCache(`blacklist:${token}`, true, 30 * 24 * 60 * 60)
+        }
+
+        if (req.user?._id) {
+            await delCache(`user:${req.user._id.toString()}`)
+        }
+
+        res.json({ success: true, message: "Logged out successfully" })
+    } catch (error) {
+        logError("authentication", error, { controller: "logoutUser" })
+        next(error)
+    }
+}
+

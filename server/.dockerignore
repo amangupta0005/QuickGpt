@@ -1,5 +1,5 @@
 node_modules
-.env
-*.log
+npm-debug.log
+.env.local
 .git
 .gitignore

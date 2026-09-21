@@ -22,6 +22,7 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import { logError } from "../utils/logger.js";
+import { getCache } from "../configs/redis.js";
 
 export const protect = async (req, res, next) => {
   let token = req.headers.authorization;
@@ -37,6 +38,15 @@ export const protect = async (req, res, next) => {
     // Remove "Bearer " from token if present
     if (token.startsWith("Bearer ")) {
       token = token.split(" ")[1];
+    }
+
+    // Check if token has been revoked in Redis (e.g. user logged out)
+    const isBlacklisted = await getCache(`blacklist:${token}`);
+    if (isBlacklisted) {
+      return res.status(401).json({
+        success: false,
+        message: "Token has been revoked. Please log in again."
+      });
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);

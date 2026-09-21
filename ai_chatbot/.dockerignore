@@ -1,7 +1,6 @@
 node_modules
 dist
-dist-ssr
-.env
-*.log
+npm-debug.log
+.env.local
 .git
 .gitignore
