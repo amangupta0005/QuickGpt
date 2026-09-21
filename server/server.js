@@ -1,6 +1,5 @@
 import express from 'express'
 import 'dotenv/config'
-import cors from 'cors'
 import connectDB from './configs/db.js'
 import userRouter from './routes/userRoutes.js'
 import chatRouter from './routes/chatRoutes.js'
@@ -8,12 +7,33 @@ import messageRouter from './routes/messageRoutes.js'
 import creditRouter from './routes/creditRoutes.js'
 import {stripeWebhooks} from './controllers/webhooks.js'
 import { errorHandler, notFound } from './middlewares/errorHandler.js'
+
 const app=express()
 await connectDB()
-//stripe webhooks
+
+// Manual CORS — must be FIRST before every other middleware and route
+const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'https://quick-gpt-smoky.vercel.app'
+]
+app.use((req, res, next) => {
+    const origin = req.headers.origin
+    if (allowedOrigins.includes(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin)
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+    res.setHeader('Access-Control-Allow-Credentials', 'true')
+    // Immediately respond to preflight requests
+    if (req.method === 'OPTIONS') {
+        return res.status(200).end()
+    }
+    next()
+})
+
+//stripe webhooks (raw body needed for stripe signature verification)
 app.post('/api/stripe',express.raw({type: 'application/json'}),stripeWebhooks)
-//middleware
-app.use(cors())
 app.use(express.json())
 
 //routes

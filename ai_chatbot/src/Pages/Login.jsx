@@ -2,6 +2,7 @@ import React from 'react'
 import { useState } from 'react';
 import { useAppContext } from '../Context/AppContext';
 import toast from 'react-hot-toast';
+import { GoogleLogin } from '@react-oauth/google';
 
 const Login = () => {
    const [state, setState] = useState("login");
@@ -78,6 +79,23 @@ const Login = () => {
           }
       }
     }
+    const handleGoogleSuccess = async (credentialResponse) => {
+        try {
+            const { data } = await axios.post('/api/user/google', {
+                credential: credentialResponse.credential
+            })
+            if (data.success) {
+                localStorage.setItem('token', data.token)
+                setToken(data.token)
+                toast.success('Logged in with Google!')
+            } else {
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error('Google login failed. Please try again.')
+        }
+    }
+
   return (
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 m-auto items-start p-8 py-12 w-80 sm:w-[352px] text-gray-500 rounded-lg shadow-xl border border-gray-200 bg-white">
             <p className="text-2xl font-medium m-auto">
@@ -109,6 +127,23 @@ const Login = () => {
             <button type='submit' className="bg-purple-700 hover:bg-purple-800 transition-all text-white w-full py-2 rounded-md cursor-pointer">
                 {state === "register" ? "Create Account" : "Login"}
             </button>
+            {/* Divider */}
+            <div className="flex items-center w-full gap-2">
+                <hr className="flex-1 border-gray-200" />
+                <span className="text-sm text-gray-400">or</span>
+                <hr className="flex-1 border-gray-200" />
+            </div>
+            {/* Google Sign-In Button */}
+            <div className="w-full flex justify-center">
+                <GoogleLogin
+                    onSuccess={handleGoogleSuccess}
+                    onError={() => toast.error('Google login failed. Please try again.')}
+                    theme="outline"
+                    shape="pill"
+                    text="continue_with"
+                    width="300"
+                />
+            </div>
         </form>
   )
 }
