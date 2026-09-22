@@ -32,7 +32,10 @@ services:
         VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-1090740012487-hoq1gj9j9mk90bpmh5mgtgqnktsrv0gq.apps.googleusercontent.com}
     container_name: quickgpt-frontend
     ports:
-      - "${PORT_HTTP:-8080}:80"
+      - "${PORT_HTTP:-80}:80"
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
       - backend
     restart: unless-stopped
