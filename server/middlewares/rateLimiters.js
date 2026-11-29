@@ -7,12 +7,14 @@ const rateLimitResponse = (message) => ({
   message,
 });
 
-// Create RedisStore instance
+// Create RedisStore instance when Redis is configured; otherwise fall back to in-memory store
 const createRedisStore = (prefix) =>
-  new RedisStore({
-    sendCommand: (...args) => redis.call(...args),
-    prefix: `rl:${prefix}:`,
-  });
+  redis
+    ? new RedisStore({
+        sendCommand: (...args) => redis.call(...args),
+        prefix: `rl:${prefix}:`,
+      })
+    : undefined;
 
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

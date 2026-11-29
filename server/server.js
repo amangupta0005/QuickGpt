@@ -15,7 +15,8 @@ await connectDB()
 const allowedOrigins = [
     'http://localhost:5173',
     'http://localhost:3000',
-    'https://quick-gpt-smoky.vercel.app'
+    'https://quick-gpt-smoky.vercel.app',
+    ...(process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',').map(o => o.trim()) : [])
 ]
 app.use((req, res, next) => {
     const origin = req.headers.origin
@@ -46,8 +47,11 @@ app.use('/api/message',messageRouter)
 app.use('/api/credit',creditRouter)
 app.use(notFound)
 app.use(errorHandler)
-const PORT=process.env.PORT || 3000
-app.listen(PORT,()=>
-{
-    console.log(`server is running on ${PORT}`)
-})
+const PORT = process.env.PORT || 3000
+if (!process.env.VERCEL) {
+    app.listen(PORT, () => {
+        console.log(`server is running on ${PORT}`)
+    })
+}
+
+export default app
